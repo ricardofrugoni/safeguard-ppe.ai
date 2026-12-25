@@ -38,7 +38,27 @@ O código utiliza o [Hard Hat Workers, versão 2, no Roboflow Universe](https://
 | `helmet` | Capacete. |
 | `person` | Pessoa. |
 
-O experimento registrado em [Visao_segura.ipynb](Visao_segura.ipynb) usou **4.216 imagens de treino** e **1.053 de validação**, após separar parte das imagens de treino. A implementação atual seleciona os primeiros arquivos retornados pela listagem para essa separação, sem embaralhamento explícito ou estratificação. Essa limitação deve ser revista em novos experimentos.
+O experimento registrado em [Visao_segura.ipynb](Visao_segura.ipynb) usou **4.216 imagens de treino** e **1.053 de validação**, após separar parte das imagens de treino. Aquela separação usou os primeiros arquivos da listagem, sem embaralhamento. Os novos experimentos usam a divisão descrita abaixo.
+
+### Divisão dos dados para os novos experimentos
+
+[scripts/preparar_dados.py](scripts/preparar_dados.py) reúne o Hard Hat Workers e o [Construction-PPE](https://docs.ultralytics.com/datasets/detect/construction-ppe) (Ultralytics, CC BY 4.0), que combina fotos reais e imagens geradas. São usadas apenas as classes `head` e `helmet`.
+
+| Conjunto | Imagens | `head` | `helmet` |
+| --- | ---: | ---: | ---: |
+| Treino: Hard Hat Workers | 4.424 | 4.120 | 12.473 |
+| Treino: Construction-PPE | 679 | 543 | 1.097 |
+| Validação: Hard Hat Workers | 781 | 719 | 2.255 |
+| Validação: Construction-PPE | 121 | 91 | 185 |
+| **Teste interno** | 1.766 | 1.803 | 4.863 |
+| **Teste externo** | 200 | 179 | 294 |
+
+- **Sem vazamento conhecido:** 64 imagens de treino quase iguais às de teste foram retiradas, e imagens parecidas ficam sempre no mesmo lado da divisão.
+- **Reprodutível:** o sorteio tem semente fixa, e a lista completa está em [docs/divisao_dados.csv](docs/divisao_dados.csv).
+- **Caixas padronizadas:** o Construction-PPE marca só o casco. As caixas de capacete foram estendidas para incluir o rosto, como no Hard Hat Workers. É uma aproximação geométrica, não uma nova anotação.
+- **Sem `person`:** só 3% das imagens de treino têm esse rótulo, embora quase todas mostrem pessoas.
+
+O treino é feito em [notebooks/treinar_colab.ipynb](notebooks/treinar_colab.ipynb), e a avaliação, em [scripts/avaliar.py](scripts/avaliar.py): precisão e recall por classe em uma confiança fixa, com intervalo de 95%.
 
 A detecção de uma cabeça ou de um capacete, isoladamente, não determina o uso correto do EPI. Essa conclusão requer regras de associação entre objetos e validação no contexto de aplicação. Máscaras, coletes e outros EPIs não fazem parte das três classes deste treinamento.
 
@@ -190,6 +210,8 @@ Em `main.py`, `--model-path` vale com `--skip-training` e `--validate-only`. Use
 │   ├── detector.py         # Treinamento, inferência e avaliação
 │   ├── gradio_interface.py # Interface de imagens
 │   └── visualizer.py       # Anotações e resumos visuais
+├── scripts/                # Preparação dos dados e avaliação
+├── notebooks/              # Treino no Google Colab
 ├── tests/                  # Testes de configuração e resultados
 └── docs/images/            # Galeria e instruções para incluir imagens
 ```
@@ -208,7 +230,8 @@ Para contribuir, descreva o problema, mantenha as alterações focadas e registr
 
 - [x] Padronizar a configuração entre notebook e scripts e concluir as opções da CLI.
 - [x] Remover credenciais fixas do código e centralizar a configuração de download.
-- [ ] Tornar a divisão de dados reproduzível e documentar uma avaliação em conjunto de teste separado.
+- [x] Tornar a divisão de dados reproduzível.
+- [ ] Publicar a avaliação nos conjuntos de teste interno e externo.
 - [ ] Investigar o baixo desempenho de `person` e ampliar a análise de erros.
 - [ ] Publicar amostras anotadas, predições e curvas dos experimentos na galeria.
 - [ ] Medir latência e uso de memória no hardware de destino.

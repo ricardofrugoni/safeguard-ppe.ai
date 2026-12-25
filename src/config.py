@@ -41,6 +41,7 @@ class DatasetConfig:
     augmented_path: str = str(PROJECT_ROOT / "datasets" / "ppe_augmented")
     validation_split: float = 0.2
     min_validation_samples: int = 10
+    split_seed: int = 0
 
     api_key: str = field(
         default_factory=lambda: os.environ.get("ROBOFLOW_API_KEY", ""), repr=False

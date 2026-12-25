@@ -1,5 +1,6 @@
 """Gerenciador de datasets."""
 
+import random
 import shutil
 from pathlib import Path
 from typing import List, Tuple
@@ -78,7 +79,8 @@ class DatasetManager:
         self._config.valid_images_path.mkdir(parents=True, exist_ok=True)
         self._config.valid_labels_path.mkdir(parents=True, exist_ok=True)
 
-        train_images = list(self._config.train_images_path.glob('*.jpg'))
+        train_images = sorted(self._config.train_images_path.glob('*.jpg'))
+        random.Random(self._config.split_seed).shuffle(train_images)
 
         n_valid = max(
             self._config.min_validation_samples,
