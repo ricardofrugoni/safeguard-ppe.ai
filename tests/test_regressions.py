@@ -1,6 +1,7 @@
 """Testes de regressão das falhas encontradas na auditoria."""
 
 import json
+import sys
 import re
 from pathlib import Path
 
@@ -91,3 +92,39 @@ def test_notebook_entrega_bgr_ao_modelo():
 
     assert tuple(recebido["imagem"][0, 0]) == (0, 0, 255)
     assert saida.getpixel((0, 0)) == (255, 0, 0)
+
+
+@pytest.mark.parametrize("args,esperado", [([], False), (["--share"], True)])
+def test_link_publico_so_quando_pedido(monkeypatch, args, esperado):
+    import main
+
+    chamada = {}
+
+    class AppFalso:
+        def __init__(self, config):
+            pass
+
+        def get_system_info(self):
+            return ""
+
+        def run_full_pipeline(self, **kwargs):
+            chamada.update(kwargs)
+
+    monkeypatch.setattr(main, "PPEDetectionApp", AppFalso)
+    monkeypatch.setattr(sys, "argv", ["main.py", "--skip-training", "--model-path", "x.pt", *args])
+    main.main()
+
+    assert chamada["share"] is esperado
+    assert chamada["model_path"] == "x.pt"
+
+
+def test_servidor_local_por_padrao():
+    import inspect
+
+    from src.app import PPEDetectionApp
+    from src.gradio_interface import GradioInterface
+
+    assert inspect.signature(PPEDetectionApp.launch_interface).parameters["share"].default is False
+    parametros = inspect.signature(GradioInterface.launch).parameters
+    assert parametros["share"].default is False
+    assert parametros["server_name"].default == "127.0.0.1"

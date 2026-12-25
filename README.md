@@ -60,7 +60,9 @@ Para preencher a galeria, adicione os arquivos em [`docs/images/`](docs/images/R
 
 ## Resultados registrados
 
-Os valores abaixo foram extraídos da **saída de validação salva no notebook**, em uma execução anterior no Google Colab. Eles não representam uma nova medição no ambiente local nem uma avaliação independente em produção.
+Os valores abaixo vêm da **validação de uma execução no Google Colab em outubro de 2025**, cuja saída está na [versão do notebook daquele commit](https://github.com/ricardofrugoni/safeguard-ppe.ai/blob/033c7bd/Visao_segura.ipynb). Os pesos desse treino não foram preservados. O notebook atual registra outro experimento: 2 épocas em CPU, com mAP50 de 63,1%.
+
+São números de validação, a mesma usada para escolher os pesos, e não do conjunto de teste. Uma nova avaliação, em teste separado e em imagens externas, está em andamento.
 
 | Condição do experimento | Valor registrado |
 | --- | --- |
@@ -89,7 +91,7 @@ A classe `person` apresentou recall zero nessa avaliação. O valor de precisão
 
 ## Instalação
 
-Use **Python 3.12** como referência para o ambiente local. As dependências estão em [requirements.txt](requirements.txt); o arquivo usa intervalos de versões, portanto instalações feitas em momentos diferentes podem produzir ambientes distintos.
+Use **Python 3.12** como referência para o ambiente local. As dependências estão em [requirements.txt](requirements.txt); as versões são fixas para que o ambiente possa ser reproduzido.
 
 ```bash
 git clone https://github.com/ricardofrugoni/safeguard-ppe.ai.git
@@ -155,14 +157,14 @@ app.load_trained_model()
 app.launch_interface(share=False)
 ```
 
-Acesse `http://localhost:7860`, carregue uma imagem e ajuste o limiar de confiança. A interface retorna a imagem anotada e as estatísticas por classe. Por padrão, o servidor usa `0.0.0.0`; `share=False` desativa o túnel público do Gradio, mas não restringe o servidor ao endereço de loopback.
+Acesse `http://localhost:7860`, carregue uma imagem e ajuste o limiar de confiança. A interface retorna a imagem anotada e as estatísticas por classe. Por padrão, a interface só é acessível no próprio computador.
 
 ### Scripts existentes e notebook
 
 | Entrada | Comportamento |
 | --- | --- |
 | `python train.py` | Prepara o dataset, treina e valida usando os padrões de `AppConfig`. |
-| `python demo.py` | Carrega o modelo no caminho padrão e abre o Gradio com `share=True`. |
+| `python demo.py` | Carrega o modelo no caminho padrão e abre o Gradio neste computador. |
 | `python main.py --no-ui` | Executa preparação, treinamento, validação e uma inferência de exemplo. |
 | `python main.py --skip-training --no-ui` | Prepara o dataset, carrega os pesos existentes e avalia. |
 | `python main.py --validate-only --model-path CAMINHO/best.pt` | Avalia os pesos indicados usando o dataset configurado. |
@@ -170,7 +172,7 @@ Acesse `http://localhost:7860`, carregue uma imagem e ajuste o limiar de confian
 
 Os scripts funcionam com os padrões de `AppConfig`. Abra o notebook a partir da raiz do projeto, pois os caminhos dele são relativos a ela. As saídas antigas do Colab não indicam que o treinamento foi executado na sessão atual.
 
-**Limitações atuais da CLI:** `--config` e `--no-share` são aceitos pelo parser de `main.py`, mas ainda não são aplicados ao fluxo. `--model-path` é utilizado no modo `--validate-only`. Para configurar a execução e o compartilhamento de forma explícita, use os exemplos Python acima.
+Em `main.py`, `--model-path` vale com `--skip-training` e `--validate-only`. Use `--share` para criar um link público temporário do Gradio: as imagens enviadas por ele passam pelo seu computador.
 
 ## Estrutura do repositório
 
@@ -197,7 +199,6 @@ Os scripts funcionam com os padrões de `AppConfig`. Abra o notebook a partir da
 Os testes existentes cobrem configurações e estruturas de resultados. Eles não substituem a avaliação do detector em imagens reais.
 
 ```bash
-python -m pip install pytest
 python -m pytest tests/
 ```
 
@@ -205,7 +206,7 @@ Para contribuir, descreva o problema, mantenha as alterações focadas e registr
 
 ## Roadmap
 
-- [ ] Padronizar a configuração entre notebook e scripts e concluir as opções da CLI.
+- [x] Padronizar a configuração entre notebook e scripts e concluir as opções da CLI.
 - [x] Remover credenciais fixas do código e centralizar a configuração de download.
 - [ ] Tornar a divisão de dados reproduzível e documentar uma avaliação em conjunto de teste separado.
 - [ ] Investigar o baixo desempenho de `person` e ampliar a análise de erros.
@@ -216,6 +217,6 @@ Para contribuir, descreva o problema, mantenha as alterações focadas e registr
 
 ## Licença e autoria
 
-O repositório contém uma [licença MIT](LICENSE) para o código do projeto. Bibliotecas, pesos e datasets têm seus próprios termos de uso; consulte também a [documentação de licenciamento da Ultralytics](https://docs.ultralytics.com/models/yolov8/#citations-and-acknowledgments) e a página do dataset.
+O projeto é distribuído sob a [AGPL-3.0](LICENSE), a mesma licença do [Ultralytics YOLO](https://www.ultralytics.com/license), do qual depende. Versões anteriores a esta mudança foram publicadas sob MIT. Os datasets têm termos próprios; consulte a página de cada um.
 
 Desenvolvido por **Ricardo Frugoni**. Sugestões e relatos de problemas podem ser registrados nas [issues do repositório](https://github.com/ricardofrugoni/safeguard-ppe.ai/issues).

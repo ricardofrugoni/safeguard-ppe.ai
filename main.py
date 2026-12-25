@@ -32,10 +32,8 @@ Exemplos:
                         help='Apenas valida modelo existente')
     parser.add_argument('--model-path', type=str, default=None,
                         help='Caminho customizado para o modelo')
-    parser.add_argument('--config', type=str, default=None,
-                        help='Caminho para arquivo de configuração customizado')
-    parser.add_argument('--no-share', action='store_true',
-                        help='Não cria link público do Gradio')
+    parser.add_argument('--share', action='store_true',
+                        help='Cria um link público temporário do Gradio')
     parser.add_argument('--debug', action='store_true',
                         help='Ativa modo debug')
 
@@ -58,7 +56,10 @@ def main() -> None:
         else:
             app.run_full_pipeline(
                 skip_training=args.skip_training,
-                launch_ui=not args.no_ui
+                launch_ui=not args.no_ui,
+                model_path=args.model_path,
+                share=args.share,
+                debug=args.debug
             )
 
     except KeyboardInterrupt:
