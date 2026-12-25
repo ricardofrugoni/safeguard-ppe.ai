@@ -1,8 +1,14 @@
 """Configurações do sistema de detecção de EPIs."""
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List, Tuple
+from typing import List, Optional, Tuple, Union
+
+from dotenv import load_dotenv
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env")
 
 
 @dataclass
@@ -13,7 +19,7 @@ class ModelConfig:
     epochs: int = 20
     image_size: int = 640
     batch_size: int = 64
-    device: int = 0
+    device: Optional[Union[int, str]] = None  # None: GPU se houver, senão CPU
     workers: int = 8
     cache: bool = True
     patience: int = 8
@@ -31,12 +37,14 @@ class ModelConfig:
 class DatasetConfig:
     """Configurações do dataset."""
 
-    base_path: str = "/content/datasets/ppe"
-    augmented_path: str = "/content/datasets/ppe_augmented"
+    base_path: str = str(PROJECT_ROOT / "datasets" / "ppe")
+    augmented_path: str = str(PROJECT_ROOT / "datasets" / "ppe_augmented")
     validation_split: float = 0.2
     min_validation_samples: int = 10
 
-    api_key: str = "tSGbJRy40ipX4Xo7rYhw"
+    api_key: str = field(
+        default_factory=lambda: os.environ.get("ROBOFLOW_API_KEY", ""), repr=False
+    )
     workspace: str = "joseph-nelson"
     project_name: str = "hard-hat-workers"
     version: int = 2
@@ -91,7 +99,7 @@ class VisualizationConfig:
 class AppConfig:
     """Configuração principal da aplicação."""
 
-    save_dir: str = "/content/drive/MyDrive/PPE_Detection"
+    save_dir: str = str(PROJECT_ROOT / "runs")
     project_name: str = "ppe_model"
 
     model: ModelConfig = field(default_factory=ModelConfig)

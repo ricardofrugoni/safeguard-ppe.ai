@@ -21,6 +21,11 @@ class DatasetManager:
 
     def download_dataset(self) -> None:
         """Baixa o dataset do Roboflow."""
+        if not self._config.api_key:
+            raise RuntimeError(
+                "Defina ROBOFLOW_API_KEY no arquivo .env para baixar o dataset."
+            )
+
         print("Iniciando download do dataset...")
 
         rf = Roboflow(api_key=self._config.api_key)
