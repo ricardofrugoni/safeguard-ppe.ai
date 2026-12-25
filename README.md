@@ -60,7 +60,9 @@ Para preencher a galeria, adicione os arquivos em [`docs/images/`](docs/images/R
 
 ## Resultados registrados
 
-Os valores abaixo foram extraídos da **saída de validação salva no notebook**, em uma execução anterior no Google Colab. Eles não representam uma nova medição no ambiente local nem uma avaliação independente em produção.
+Os valores abaixo vêm da **validação de uma execução no Google Colab em outubro de 2025**, cuja saída está na [versão do notebook daquele commit](https://github.com/ricardofrugoni/safeguard-ppe.ai/blob/033c7bd/Visao_segura.ipynb). Os pesos desse treino não foram preservados. O notebook atual registra outro experimento: 2 épocas em CPU, com mAP50 de 63,1%.
+
+São números de validação, a mesma usada para escolher os pesos, e não do conjunto de teste. Uma nova avaliação, em teste separado e em imagens externas, está em andamento.
 
 | Condição do experimento | Valor registrado |
 | --- | --- |
@@ -89,7 +91,7 @@ A classe `person` apresentou recall zero nessa avaliação. O valor de precisão
 
 ## Instalação
 
-Use **Python 3.12** como referência para o ambiente local. As dependências estão em [requirements.txt](requirements.txt); o arquivo usa intervalos de versões, portanto instalações feitas em momentos diferentes podem produzir ambientes distintos.
+Use **Python 3.12** como referência para o ambiente local. As dependências estão em [requirements.txt](requirements.txt); as versões são fixas para que o ambiente possa ser reproduzido.
 
 ```bash
 git clone https://github.com/ricardofrugoni/safeguard-ppe.ai.git
@@ -132,94 +134,45 @@ python -c "import torch; print(torch.__version__); print(torch.cuda.is_available
 
 ### Configuração e treinamento
 
-Os valores padrão de [src/config.py](src/config.py) ainda refletem o experimento no Colab: caminhos em `/content`, `device=0`, lote de 64 e cache em RAM. Para executar localmente, forneça uma configuração adequada ao computador.
+Os padrões de [src/config.py](src/config.py) usam pastas dentro do projeto: `datasets/ppe` para os dados e `runs/` para os pesos. A GPU é usada quando CUDA está disponível; em CPU, o lote é limitado a 8 e o cache em RAM é desativado.
 
-O exemplo abaixo usa diretórios dentro do projeto, seleciona CPU quando CUDA está indisponível e utiliza lotes menores. Salve-o como `executar_local.py` na raiz do repositório. Esse arquivo é um exemplo a criar, não um script já incluído.
-
-```python
-import os
-from pathlib import Path
-
-import torch
-
-from src.app import PPEDetectionApp
-from src.config import AppConfig
-
-
-def main():
-    root = Path(__file__).resolve().parent
-    config = AppConfig()
-    config.save_dir = str(root / "runs")
-    config.dataset.base_path = str(root / "datasets" / "ppe")
-    config.dataset.augmented_path = str(root / "datasets" / "ppe_augmented")
-    config.dataset.api_key = os.environ.get("ROBOFLOW_API_KEY", "")
-    config.model.device = 0 if torch.cuda.is_available() else "cpu"
-    config.model.batch_size = 8 if torch.cuda.is_available() else 4
-    config.model.workers = 0
-    config.model.cache = False
-
-    if not config.dataset.train_images_path.exists() and not config.dataset.api_key:
-        raise RuntimeError("Defina ROBOFLOW_API_KEY para baixar o dataset.")
-
-    app = PPEDetectionApp(config)
-    app.setup_dataset()
-    app.train_model()
-    app.load_trained_model()
-    app.validate_model()
-    print(f"Pesos salvos em: {config.best_model_path}")
-
-
-if __name__ == "__main__":
-    main()
-```
-
-Se o dataset ainda não estiver disponível no caminho configurado, defina sua chave Roboflow antes de executar. **A leitura dessa variável é feita pelo exemplo acima; os scripts originais não a carregam automaticamente.**
-
-```powershell
-# Windows / PowerShell
-$env:ROBOFLOW_API_KEY = "SUA_CHAVE_ROBOFLOW"
-python executar_local.py
-```
+Se o dataset ainda não estiver em `datasets/ppe`, copie `.env.example` para `.env` e preencha `ROBOFLOW_API_KEY`. O `.env` é ignorado pelo Git: **nunca grave a chave no código ou no notebook**.
 
 ```bash
-# Linux / macOS
-export ROBOFLOW_API_KEY="SUA_CHAVE_ROBOFLOW"
-python executar_local.py
+cp .env.example .env
+python train.py
 ```
 
-Se você já baixou o dataset em outro local, ajuste `config.dataset.base_path` para reaproveitá-lo. O exemplo salva os pesos em `runs/ppe_model/weights/best.pt`. O arquivo inicial `yolov8n.pt` pode ser baixado automaticamente pela Ultralytics; os pesos ajustados e o dataset não são distribuídos pelo Git.
+Os pesos são salvos em `runs/ppe_model/weights/best.pt`. O arquivo inicial `yolov8n.pt` pode ser baixado automaticamente pela Ultralytics; os pesos ajustados e o dataset não são distribuídos pelo Git.
 
 ### Demonstração com pesos treinados
 
-Depois do treinamento, execute o trecho abaixo na raiz do projeto, em um script ou notebook. Ele carrega o `best.pt` produzido pelo exemplo anterior e abre o Gradio sem solicitar um link público:
+Depois do treinamento, execute o trecho abaixo na raiz do projeto, em um script ou notebook. Ele carrega o `best.pt` produzido pelo treinamento e abre o Gradio sem solicitar um link público:
 
 ```python
 from src.app import PPEDetectionApp
-from src.config import AppConfig
 
-config = AppConfig(save_dir="runs")
-config.dataset.base_path = "datasets/ppe"
-app = PPEDetectionApp(config)
-app.load_trained_model("runs/ppe_model/weights/best.pt")
+app = PPEDetectionApp()
+app.load_trained_model()
 app.launch_interface(share=False)
 ```
 
-Acesse `http://localhost:7860`, carregue uma imagem e ajuste o limiar de confiança. A interface retorna a imagem anotada e as estatísticas por classe. Por padrão, o servidor usa `0.0.0.0`; `share=False` desativa o túnel público do Gradio, mas não restringe o servidor ao endereço de loopback.
+Acesse `http://localhost:7860`, carregue uma imagem e ajuste o limiar de confiança. A interface retorna a imagem anotada e as estatísticas por classe. Por padrão, a interface só é acessível no próprio computador.
 
 ### Scripts existentes e notebook
 
 | Entrada | Comportamento |
 | --- | --- |
 | `python train.py` | Prepara o dataset, treina e valida usando os padrões de `AppConfig`. |
-| `python demo.py` | Carrega o modelo no caminho padrão e abre o Gradio com `share=True`. |
+| `python demo.py` | Carrega o modelo no caminho padrão e abre o Gradio neste computador. |
 | `python main.py --no-ui` | Executa preparação, treinamento, validação e uma inferência de exemplo. |
 | `python main.py --skip-training --no-ui` | Prepara o dataset, carrega os pesos existentes e avalia. |
 | `python main.py --validate-only --model-path CAMINHO/best.pt` | Avalia os pesos indicados usando o dataset configurado. |
 | [Visao_segura.ipynb](Visao_segura.ipynb) | Fluxo interativo de instalação, preparação, treinamento, avaliação e demonstração. |
 
-Antes de usar esses scripts diretamente, ajuste `AppConfig` em `src/config.py`, incluindo os caminhos, o dispositivo e a credencial de download. No notebook, essas configurações são definidas nas próprias células. As saídas antigas do Colab não indicam que o treinamento foi executado na sessão atual.
+Os scripts funcionam com os padrões de `AppConfig`. Abra o notebook a partir da raiz do projeto, pois os caminhos dele são relativos a ela. As saídas antigas do Colab não indicam que o treinamento foi executado na sessão atual.
 
-**Limitações atuais da CLI:** `--config` e `--no-share` são aceitos pelo parser de `main.py`, mas ainda não são aplicados ao fluxo. `--model-path` é utilizado no modo `--validate-only`. Para configurar a execução e o compartilhamento de forma explícita, use os exemplos Python acima.
+Em `main.py`, `--model-path` vale com `--skip-training` e `--validate-only`. Use `--share` para criar um link público temporário do Gradio: as imagens enviadas por ele passam pelo seu computador.
 
 ## Estrutura do repositório
 
@@ -246,7 +199,6 @@ Antes de usar esses scripts diretamente, ajuste `AppConfig` em `src/config.py`, 
 Os testes existentes cobrem configurações e estruturas de resultados. Eles não substituem a avaliação do detector em imagens reais.
 
 ```bash
-python -m pip install pytest
 python -m pytest tests/
 ```
 
@@ -254,8 +206,8 @@ Para contribuir, descreva o problema, mantenha as alterações focadas e registr
 
 ## Roadmap
 
-- [ ] Padronizar a configuração entre notebook e scripts e concluir as opções da CLI.
-- [ ] Remover credenciais fixas do código e centralizar a configuração de download.
+- [x] Padronizar a configuração entre notebook e scripts e concluir as opções da CLI.
+- [x] Remover credenciais fixas do código e centralizar a configuração de download.
 - [ ] Tornar a divisão de dados reproduzível e documentar uma avaliação em conjunto de teste separado.
 - [ ] Investigar o baixo desempenho de `person` e ampliar a análise de erros.
 - [ ] Publicar amostras anotadas, predições e curvas dos experimentos na galeria.
@@ -265,6 +217,6 @@ Para contribuir, descreva o problema, mantenha as alterações focadas e registr
 
 ## Licença e autoria
 
-O repositório contém uma [licença MIT](LICENSE) para o código do projeto. Bibliotecas, pesos e datasets têm seus próprios termos de uso; consulte também a [documentação de licenciamento da Ultralytics](https://docs.ultralytics.com/models/yolov8/#citations-and-acknowledgments) e a página do dataset.
+O projeto é distribuído sob a [AGPL-3.0](LICENSE), a mesma licença do [Ultralytics YOLO](https://www.ultralytics.com/license), do qual depende. Versões anteriores a esta mudança foram publicadas sob MIT. Os datasets têm termos próprios; consulte a página de cada um.
 
 Desenvolvido por **Ricardo Frugoni**. Sugestões e relatos de problemas podem ser registrados nas [issues do repositório](https://github.com/ricardofrugoni/safeguard-ppe.ai/issues).

@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Dict, List, Optional
 import numpy as np
+import torch
 from ultralytics import YOLO
 from dataclasses import dataclass
 
@@ -106,14 +107,23 @@ class PPEDetector:
         if self._model is None:
             self.load_pretrained()
 
+        device = self._config.device
+        if device is None:
+            device = 0 if torch.cuda.is_available() else "cpu"
+
+        # Em CPU, lote grande e cache em RAM esgotam a memória
+        on_cpu = device == "cpu"
+        batch_size = min(self._config.batch_size, 8) if on_cpu else self._config.batch_size
+        cache = self._config.cache and not on_cpu
+
         results = self._model.train(
             data=data_yaml_path,
             epochs=self._config.epochs,
             imgsz=self._config.image_size,
-            batch=self._config.batch_size,
-            device=self._config.device,
+            batch=batch_size,
+            device=device,
             workers=self._config.workers,
-            cache=self._config.cache,
+            cache=cache,
             project=project_dir,
             name=project_name,
             patience=self._config.patience,

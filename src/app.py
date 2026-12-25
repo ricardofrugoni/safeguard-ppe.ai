@@ -100,7 +100,7 @@ class PPEDetectionApp:
         test_image = str(valid_images[0])
         self._detector.test_inference(test_image)
 
-    def launch_interface(self, share: bool = True, debug: bool = False) -> None:
+    def launch_interface(self, share: bool = False, debug: bool = False) -> None:
         """Inicia a interface web."""
         print("\n" + "=" * 60)
         print("INICIANDO INTERFACE WEB")
@@ -121,7 +121,9 @@ class PPEDetectionApp:
 
         self._interface.launch(share=share, debug=debug)
 
-    def run_full_pipeline(self, skip_training: bool = False, launch_ui: bool = True) -> None:
+    def run_full_pipeline(self, skip_training: bool = False, launch_ui: bool = True,
+                          model_path: Optional[str] = None, share: bool = False,
+                          debug: bool = False) -> None:
         """Executa pipeline completo."""
         print("\n" + "=" * 60)
         print("INICIANDO PIPELINE COMPLETO")
@@ -131,7 +133,7 @@ class PPEDetectionApp:
 
         if skip_training:
             print("\nPulando treinamento, carregando modelo existente...")
-            self.load_trained_model()
+            self.load_trained_model(model_path)
         else:
             self.train_model()
             self.load_trained_model()
@@ -140,7 +142,7 @@ class PPEDetectionApp:
         self.test_inference()
 
         if launch_ui:
-            self.launch_interface()
+            self.launch_interface(share=share, debug=debug)
         else:
             print("\nPipeline concluído! Use launch_interface() para iniciar a UI.")
 

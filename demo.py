@@ -14,7 +14,7 @@ def main():
 
     app = PPEDetectionApp()
     app.load_trained_model()
-    app.launch_interface(share=True, debug=False)
+    app.launch_interface(share=False, debug=False)
 
 
 if __name__ == "__main__":

@@ -71,8 +71,8 @@ class GradioInterface:
         return interface
 
     def launch(
-        self, share: bool = True, debug: bool = False,
-        server_name: str = "0.0.0.0", server_port: int = 7860
+        self, share: bool = False, debug: bool = False,
+        server_name: str = "127.0.0.1", server_port: int = 7860
     ) -> None:
         """Inicia a interface Gradio."""
         if self._interface is None:
